@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFT Marketplace Demo</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2em;
+        }
+
+        .wallet-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .address {
+            background: #f0f0f0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .nft-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .nft-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .nft-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .nft-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+        }
+
+        .nft-info {
+            margin-bottom: 10px;
+        }
+
+        .nft-info strong {
+            color: #667eea;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .auction-timer {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            color: #856404;
+            margin: 10px 0;
+        }
+
+        .contract-info {
+            background: #e7f3ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .contract-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .contract-address {
+            font-family: 'Courier New', monospace;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .feature-card h3 {
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .feature-card p {
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 NFT Marketplace Demo</h1>
+            <div class="wallet-info">
+                <span class="address" id="walletAddress">Not Connected</span>
+                <button id="connectWallet">Connect Wallet</button>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showSection('overview')">📊 Overview</div>
+            <div class="tab" onclick="showSection('marketplace')">🏪 Marketplace</div>
+            <div class="tab" onclick="showSection('auction')">⏰ Auctions</div>
+            <div class="tab" onclick="showSection('integration')">💻 Integration</div>
+        </div>
+
+        <div class="content">
+            <!-- Overview Section -->
+            <div id="overview" class="section active">
+                <h2>NFT Marketplace & Auction Platform</h2>
+                <p style="margin: 20px 0; line-height: 1.8; color: #555;">
+                    A full-featured decentralized NFT marketplace built with Solidity, featuring both fixed-price sales and time-based auctions. 
+                    This demo showcases the integration capabilities of the smart contracts.
+                </p>
+
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h3>🎨 Create & Mint</h3>
+                        <p>Mint ERC-721 NFTs with metadata and list them for sale instantly</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>💰 Buy & Sell</h3>
+                        <p>Purchase NFTs at fixed prices with secure escrow system</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>⏰ Auctions</h3>
+                        <p>Create time-based auctions with competitive bidding</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>🔒 Secure</h3>
+                        <p>Built with OpenZeppelin libraries and best practices</p>
+                    </div>
+                </div>
+
+                <div class="contract-info">
+                    <h3>📝 Smart Contract Details</h3>
+                    <div style="margin-top: 15px;">
+                        <strong>NFTMarketplace:</strong>
+                        <div class="contract-address" id="marketplaceAddress">Deploy contracts to see address</div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <strong>NFTAuction:</strong>
+                        <div class="contract-address" id="auctionAddress">Deploy contracts to see address</div>
+                    </div>
+                </div>
+
+                <div class="status info">
+                    <strong>ℹ️ Note:</strong> This is a demonstration interface. To interact with the contracts, 
+                    deploy them to a testnet (Sepolia/Goerli) and update the contract addresses in the code.
+                </div>
+            </div>
+
+            <!-- Marketplace Section -->
+            <div id="marketplace" class="section">
+                <h2>NFT Marketplace</h2>
+                
+                <div style="margin: 20px 0;">
+                    <h3>Create & List NFT</h3>
+                    <div class="form-group">
+                        <label>Token URI (Metadata URL):</label>
+                        <input type="text" id="tokenURI" placeholder="https://ipfs.io/ipfs/..." />
+                    </div>
+                    <div class="form-group">
+                        <label>Price (ETH):</label>
+                        <input type="number" id="nftPrice" placeholder="0.1" step="0.01" />
+                    </div>
+                    <button onclick="createNFT()">Create & List NFT</button>
+                </div>
+
+                <hr style="margin: 30px 0; border: none; border-top: 2px solid #e0e0e0;">
+
+                <h3>Available NFTs</h3>
+                <div id="nftGrid" class="nft-grid">
+                    <!-- Sample NFT cards -->
+                    <div class="nft-card">
+                        <div class="nft-image">🎨</div>
+                        <div class="nft-info"><strong>Token ID:</strong> 1</div>
+                        <div class="nft-info"><strong>Price:</strong> 0.5 ETH</div>
+                        <div class="nft-info"><strong>Seller:</strong> 0x123...abc</div>
+                        <button style="width: 100%; margin-top: 10px;">Buy NFT</button>
+                    </div>
+                    <div class="nft-card">
+                        <div class="nft-image">🖼️</div>
+                        <div class="nft-info"><strong>Token ID:</strong> 2</div>
+                        <div class="nft-info"><strong>Price:</strong> 1.2 ETH</div>
+                        <div class="nft-info"><strong>Seller:</strong> 0x456...def</div>
+                        <button style="width: 100%; margin-top: 10px;">Buy NFT</button>
+                    </div>
+                </div>
+
+                <div id="marketplaceStatus"></div>
+            </div>
+
+            <!-- Auction Section -->
+            <div id="auction" class="section">
+                <h2>NFT Auctions</h2>
+                
+                <div style="margin: 20px 0;">
+                    <h3>Create Auction</h3>
+                    <div class="form-group">
+                        <label>NFT Contract Address:</label>
+                        <input type="text" id="auctionNFTContract" placeholder="0x..." />
+                    </div>
+                    <div class="form-group">
+                        <label>Token ID:</label>
+                        <input type="number" id="auctionTokenId" placeholder="1" />
+                    </div>
+                    <div class="form-group">
+                        <label>Starting Price (ETH):</label>
+                        <input type="number" id="auctionStartPrice" placeholder="0.1" step="0.01" />
+                    </div>
+                    <div class="form-group">
+                        <label>Duration (days):</label>
+                        <input type="number" id="auctionDuration" placeholder="7" />
+                    </div>
+                    <button onclick="createAuction()">Create Auction</button>
+                </div>
+
+                <hr style="margin: 30px 0; border: none; border-top: 2px solid #e0e0e0;">
+
+                <h3>Active Auctions</h3>
+                <div class="nft-grid">
+                    <!-- Sample auction cards -->
+                    <div class="nft-card">
+                        <div class="nft-image">🏆</div>
+                        <div class="auction-timer">⏰ Ends in 2d 14h 23m</div>
+                        <div class="nft-info"><strong>Token ID:</strong> 5</div>
+                        <div class="nft-info"><strong>Current Bid:</strong> 2.5 ETH</div>
+                        <div class="nft-info"><strong>Highest Bidder:</strong> 0x789...ghi</div>
+                        <input type="number" placeholder="Enter bid (ETH)" style="margin: 10px 0;" step="0.01" />
+                        <button style="width: 100%;">Place Bid</button>
+                    </div>
+                    <div class="nft-card">
+                        <div class="nft-image">💎</div>
+                        <div class="auction-timer">⏰ Ends in 5d 8h 45m</div>
+                        <div class="nft-info"><strong>Token ID:</strong> 8</div>
+                        <div class="nft-info"><strong>Current Bid:</strong> 0.8 ETH</div>
+                        <div class="nft-info"><strong>Highest Bidder:</strong> 0xabc...xyz</div>
+                        <input type="number" placeholder="Enter bid (ETH)" style="margin: 10px 0;" step="0.01" />
+                        <button style="width: 100%;">Place Bid</button>
+                    </div>
+                </div>
+
+                <div id="auctionStatus"></div>
+            </div>
+
+            <!-- Integration Section -->
+            <div id="integration" class="section">
+                <h2>Integration Code Examples</h2>
+                
+                <h3 style="margin-top: 20px;">📦 Setup</h3>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto;"><code>npm install ethers hardhat @openzeppelin/contracts</code></pre>
+
+                <h3 style="margin-top: 30px;">🔌 Connect to Contract</h3>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto;"><code>import { ethers } from 'ethers';
+
+// Connect to MetaMask
+const provider = new ethers.providers.Web3Provider(window.ethereum);
+await provider.send("eth_requestAccounts", []);
+const signer = provider.getSigner();
+
+// Connect to marketplace
+const marketplaceAddress = "0x...";
+const marketplaceABI = [...]; // From artifacts
+const marketplace = new ethers.Contract(
+    marketplaceAddress,
+    marketplaceABI,
+    signer
+);</code></pre>
+
+                <h3 style="margin-top: 30px;">✨ Create & List NFT</h3>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto;"><code>async function createNFT(tokenURI, priceInEth) {
+    const listingPrice = await marketplace.getListingPrice();
+    const price = ethers.utils.parseEther(priceInEth);
+    
+    const tx = await marketplace.createToken(tokenURI, price, {
+        value: listingPrice
+    });
+    
+    await tx.wait();
+    console.log("NFT created successfully!");
+}</code></pre>
+
+                <h3 style="margin-top: 30px;">🛒 Buy NFT</h3>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto;"><code>async function buyNFT(tokenId, priceInEth) {
+    const price = ethers.utils.parseEther(priceInEth);
+    
+    const tx = await marketplace.createMarketSale(tokenId, {
+        value: price
+    });
+    
+    await tx.wait();
+    console.log("NFT purchased!");
+}</code></pre>
+
+                <h3 style="margin-top: 30px;">⏰ Create Auction</h3>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto;"><code>async function createAuction(nftContract, tokenId, startPrice, days) {
+    // Approve NFT transfer first
+    const nft = new ethers.Contract(nftContract, erc721ABI, signer);
+    await nft.approve(auctionAddress, tokenId);
+    
+    const price = ethers.utils.parseEther(startPrice);
+    const duration = days * 24 * 60 * 60; // Convert to seconds
+    
+    const tx = await auction.createAuction(
+        nftContract,
+        tokenId,
+        price,
+        duration
+    );
+    
+    await tx.wait();
+    console.log("Auction created!");
+}</code></pre>
+
+                <h3 style="margin-top: 30px;">💰 Place Bid</h3>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto;"><code>async function placeBid(auctionId, bidInEth) {
+    const bid = ethers.utils.parseEther(bidInEth);
+    
+    const tx = await auction.placeBid(auctionId, {
+        value: bid
+    });
+    
+    await tx.wait();
+    console.log("Bid placed!");
+}</code></pre>
+
+                <div class="status info" style="margin-top: 30px;">
+                    <strong>💡 Pro Tip:</strong> Always handle errors, add loading states, and validate user inputs 
+                    in production applications. Use event listeners to update UI in real-time.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Connect wallet (demo)
+        document.getElementById('connectWallet').addEventListener('click', async function() {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    const address = accounts[0];
+                    document.getElementById('walletAddress').textContent = 
+                        address.substring(0, 6) + '...' + address.substring(38);
+                    this.textContent = 'Connected';
+                    this.disabled = true;
+                    
+                    showStatus('marketplace', 'Wallet connected successfully!', 'success');
+                } catch (error) {
+                    showStatus('marketplace', 'Error connecting wallet: ' + error.message, 'error');
+                }
+            } else {
+                showStatus('marketplace', 'Please install MetaMask to use this demo', 'error');
+            }
+        });
+
+        // Create NFT (demo)
+        function createNFT() {
+            const tokenURI = document.getElementById('tokenURI').value;
+            const price = document.getElementById('nftPrice').value;
+            
+            if (!tokenURI || !price) {
+                showStatus('marketplace', 'Please fill in all fields', 'error');
+                return;
+            }
+            
+            showStatus('marketplace', `Creating NFT with URI: ${tokenURI} and price: ${price} ETH...`, 'info');
+            
+            // Simulate transaction
+            setTimeout(() => {
+                showStatus('marketplace', 'NFT created and listed successfully! (Demo Mode)', 'success');
+            }, 2000);
+        }
+
+        // Create Auction (demo)
+        function createAuction() {
+            const contract = document.getElementById('auctionNFTContract').value;
+            const tokenId = document.getElementById('auctionTokenId').value;
+            const startPrice = document.getElementById('auctionStartPrice').value;
+            const duration = document.getElementById('auctionDuration').value;
+            
+            if (!contract || !tokenId || !startPrice || !duration) {
+                showStatus('auction', 'Please fill in all fields', 'error');
+                return;
+            }
+            
+            showStatus('auction', 'Creating auction...', 'info');
+            
+            // Simulate transaction
+            setTimeout(() => {
+                showStatus('auction', 'Auction created successfully! (Demo Mode)', 'success');
+            }, 2000);
+        }
+
+        // Show status message
+        function showStatus(section, message, type) {
+            const statusDiv = document.getElementById(section + 'Status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.innerHTML = '';
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
