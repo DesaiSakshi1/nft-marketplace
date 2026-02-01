@@ -451,7 +451,7 @@ This platform implements industry-standard security practices:
 
 ---
 
-**Last Security Review**: February 2026  
+**Last Security Review**: February 2025  
 **Solidity Version**: 0.8.28  
 **OpenZeppelin Version**: 5.x  
 **Status**: Development/Testing Phase
